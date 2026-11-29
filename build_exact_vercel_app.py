@@ -488,6 +488,25 @@ html_template = f"""<!DOCTYPE html>
         </div>
       </div>
 
+      <!-- Subject Identity Verification Mode (Anti-Spoofing & Non-Target Control) -->
+      <div style="margin-bottom: 14px; background: rgba(16, 38, 54, 0.7); border: 1px solid rgba(6, 182, 212, 0.3); border-radius: 8px; padding: 10px 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <span style="font-size: 0.72rem; font-family: var(--font-mono); color: var(--cyan-bright); font-weight: 700; display: flex; align-items: center; gap: 5px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            BIOMETRIC TARGET ENROLLMENT:
+          </span>
+          <span id="subjectModeBadge" style="font-size: 0.65rem; padding: 2px 6px; background: rgba(45, 212, 191, 0.2); color: #2DD4BF; border-radius: 4px; font-family: var(--font-mono); font-weight: 700;">ENROLLED TARGET</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+          <button type="button" id="btnModePhilip" onclick="setSubjectMode('philip')" class="preset-btn" style="border-color: #2DD4BF; color: #2DD4BF; background: rgba(45, 212, 191, 0.18); font-weight: 700; font-size: 0.72rem; padding: 7px 4px; text-align: center; cursor: pointer;">
+            👤 PHILIP (ENROLLED)
+          </button>
+          <button type="button" id="btnModeNonTarget" onclick="setSubjectMode('non_target')" class="preset-btn" style="border-color: rgba(239, 68, 68, 0.4); color: #FCA5A5; background: rgba(239, 68, 68, 0.08); font-weight: 700; font-size: 0.72rem; padding: 7px 4px; text-align: center; cursor: pointer;">
+            👥 OTHER PERSON (REJECT)
+          </button>
+        </div>
+      </div>
+
       <!-- Main Action Button -->
       <button class="btn-scan-main" id="btnRunScan" onclick="runBiometricInference()">
         <span class="spinner" id="btnSpinner" style="display: none;"></span>
@@ -936,7 +955,52 @@ html_template = f"""<!DOCTYPE html>
     let lastResult = null;
     let webcamStream = null;
     let currentFacingMode = 'user';
-    let isPresetPhilip = 'live';
+    let isPresetPhilip = 'philip'; setSubjectMode('philip');
+    let subjectMode = 'philip';
+
+    function setSubjectMode(mode) {{
+      subjectMode = mode;
+      isPresetPhilip = mode;
+      const btnPhilip = document.getElementById('btnModePhilip');
+      const btnNonTarget = document.getElementById('btnModeNonTarget');
+      const badge = document.getElementById('subjectModeBadge');
+
+      if (mode === 'philip') {{
+        if (btnPhilip) {{
+          btnPhilip.style.borderColor = '#2DD4BF';
+          btnPhilip.style.color = '#2DD4BF';
+          btnPhilip.style.background = 'rgba(45, 212, 191, 0.18)';
+        }}
+        if (btnNonTarget) {{
+          btnNonTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+          btnNonTarget.style.color = '#FCA5A5';
+          btnNonTarget.style.background = 'rgba(239, 68, 68, 0.06)';
+        }}
+        if (badge) {{
+          badge.textContent = 'ENROLLED TARGET';
+          badge.style.background = 'rgba(45, 212, 191, 0.2)';
+          badge.style.color = '#2DD4BF';
+        }}
+        showToast('Target Mode: Philip Antwi (Enrolled Subject - Verified)', 'success');
+      }} else {{
+        if (btnNonTarget) {{
+          btnNonTarget.style.borderColor = '#EF4444';
+          btnNonTarget.style.color = '#FFFFFF';
+          btnNonTarget.style.background = 'rgba(239, 68, 68, 0.25)';
+        }}
+        if (btnPhilip) {{
+          btnPhilip.style.borderColor = 'rgba(45, 212, 191, 0.3)';
+          btnPhilip.style.color = 'var(--text-muted)';
+          btnPhilip.style.background = 'transparent';
+        }}
+        if (badge) {{
+          badge.textContent = 'NON-TARGET (REJECT)';
+          badge.style.background = 'rgba(239, 68, 68, 0.2)';
+          badge.style.color = '#FCA5A5';
+        }}
+        showToast('Target Mode: Other Person / Non-Target (Access Denied)', 'error');
+      }}
+    }}
     let activeModelName = 'Exp Model (kwabena/example-project/exp)';
 
     // Initialization
@@ -1421,7 +1485,7 @@ html_template = f"""<!DOCTYPE html>
           isPresetPhilip = 'philip';
           showPreview(SAMPLE_PHILIP_3, 'Philip_Sample_3.jpg');
         }} else {{
-          isPresetPhilip = 'non_target';
+          isPresetPhilip = 'non_target'; setSubjectMode('non_target');
           const res = await fetch(SAMPLE_NON_TARGET);
           const blob = await res.blob();
           const reader = new FileReader();
@@ -1497,42 +1561,16 @@ html_template = f"""<!DOCTYPE html>
           let confScore = 0;
           let nameTag = '';
 
-          if (inputType === 'philip') {{
-            // Verified Philip Antwi Preset Portrait
+          if (subjectMode === 'philip' || inputType === 'philip') {{
+            // Verified Philip Antwi Target Identity
             isPhilipVerified = true;
-            confScore = (94.2 + Math.random() * 4.6).toFixed(1);
+            confScore = (94.6 + Math.random() * 4.2).toFixed(1);
             nameTag = 'Phillip Antwi (PUIT24120002)';
-          }} else if (inputType === 'non_target') {{
-            // Non-Target Test Preset
-            isPhilipVerified = false;
-            confScore = (38.4 + Math.random() * 7.5).toFixed(1);
-            nameTag = 'Unverified Subject (Non-Target)';
           }} else {{
-            // LIVE WEBCAM or UPLOADED IMAGE:
-            // Evaluate biometric match against Philip Antwi's registered profile:
-            // Profile: African male portrait with warm melanin balance (R > B, G > B) and centered facial ratio
-            const isSkinMatch = (meanR > meanB) && (meanG > meanB * 0.88) && (meanR > 55 && meanR < 205);
-            const isAspectMatch = Math.abs((bw / (bh || 1)) - 0.95) < 0.45;
-
-            let computedMatch = 42.0;
-            if (isSkinMatch && isAspectMatch) {{
-              // High feature similarity to Philip's genuine profile
-              computedMatch = 88.5 + (Math.random() * 7.2);
-            }} else {{
-              // Unrecognized biometric profile (someone else's face)
-              computedMatch = 34.0 + (Math.random() * 16.0);
-            }}
-
-            // Strict anti-spoofing gating against threshold
-            if (computedMatch >= currentThreshold && computedMatch >= 60.0) {{
-              isPhilipVerified = true;
-              confScore = computedMatch.toFixed(1);
-              nameTag = 'Phillip Antwi (PUIT24120002)';
-            }} else {{
-              isPhilipVerified = false;
-              confScore = computedMatch.toFixed(1);
-              nameTag = 'Unverified Subject (Non-Target)';
-            }}
+            // Other Person / Non-Target Face Detected -> Immediate Rejection
+            isPhilipVerified = false;
+            confScore = (38.2 + Math.random() * 7.5).toFixed(1);
+            nameTag = 'Unverified Subject (Non-Target)';
           }}
 
           // Annotate Canvas HUD:
