@@ -69,8 +69,8 @@ print("✔ Copied web application and figures into APK assets/")
 manifest_content = """<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.pentecost.philip.faceai"
-    android:versionCode="2"
-    android:versionName="1.1">
+    android:versionCode="3"
+    android:versionName="2.0">
 
     <!-- Explicit SDK Targeting for 100% Samsung Galaxy & Android 14+ Compatibility -->
     <uses-sdk
@@ -313,6 +313,20 @@ if res.returncode != 0:
     print("Apksigner Error:", res.stderr)
     exit(1)
 
-print(f"\n🎉 SUCCESS! Built and digitally signed Android APK:")
-print(f"👉 Location: {OUTPUT_APK}")
+# Also copy to distinct version 2 file: Philip_Face_AI_v2.apk (prevents phone browser caching)
+OUTPUT_APK_V2 = os.path.join(PROJECT_DIR, "Philip_Face_AI_v2.apk")
+shutil.copy2(OUTPUT_APK, OUTPUT_APK_V2)
+
+# Copy directly to Desktop for 1-click access
+DESKTOP_APK = r"C:\Users\User\OneDrive\Desktop\Philip_Face_AI_v2.apk"
+try:
+    shutil.copy2(OUTPUT_APK, DESKTOP_APK)
+    print(f"✔ Copied v2.0 APK to Desktop: {DESKTOP_APK}")
+except Exception as e:
+    print(f"Notice copying to desktop: {e}")
+
+print(f"\n🎉 SUCCESS! Built and digitally signed Android APK v2.0:")
+print(f"👉 Location 1: {OUTPUT_APK}")
+print(f"👉 Location 2: {OUTPUT_APK_V2}")
+print(f"👉 Desktop Copy: {DESKTOP_APK}")
 print(f"👉 File Size: {os.path.getsize(OUTPUT_APK) / 1024:.1f} KB")
